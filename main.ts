@@ -16,6 +16,7 @@ interface Note {
   hue: number;
   lastTrigger: number;
   lastVelocity: number;
+  heldSince: number | null;
 }
 
 interface AudioChain {
@@ -53,8 +54,18 @@ function runInstrument(
       hue: 0,
       lastTrigger: -Infinity,
       lastVelocity: 0,
+      heldSince: null,
     };
   }
+
+  // A second expressive axis, alongside strike velocity: how long a note is
+  // *held*, not how fast it was struck. Both pointer and keyboard already
+  // have a clean down/up pair (pointerdown/up, keydown/up), so "held since"
+  // is exactly as available on a key as it is on a finger — the same shared
+  // axis strikeVelocity() found in timing, applied to duration instead. One
+  // constant drives both the audio filter swell and the visual halo growth,
+  // so a sustained note visibly and audibly blooms in step.
+  const SWELL_MS = 2000;
 
   // How hard a note is struck comes from how the player moves, not a
   // hardware sensor: the tighter the gap since the last note landed
@@ -149,7 +160,11 @@ function runInstrument(
 
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 400 + brightness * 2600 + velocity * 1000;
+    const baseCutoff = 400 + brightness * 2600 + velocity * 1000;
+    filter.frequency.setValueAtTime(baseCutoff, now);
+    // Sustain swell: a note left ringing gradually opens up, capped at
+    // SWELL_MS so an indefinitely held key doesn't keep brightening forever.
+    filter.frequency.exponentialRampToValueAtTime(baseCutoff * 1.4, now + SWELL_MS / 1000);
     filter.Q.value = 0.7;
 
     // A hard, fast hit snaps to peak quickly and rings short — percussive.
@@ -175,6 +190,7 @@ function runInstrument(
 
     note.lastTrigger = performance.now();
     note.lastVelocity = velocity;
+    note.heldSince = note.lastTrigger;
 
     let stopped = false;
     return {
@@ -185,6 +201,8 @@ function runInstrument(
         gain.gain.cancelScheduledValues(t);
         gain.gain.setValueAtTime(gain.gain.value, t);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        filter.frequency.cancelScheduledValues(t);
+        filter.frequency.setValueAtTime(filter.frequency.value, t);
         tone.stop(t + 0.55);
         shimmer.stop(t + 0.55);
       },
@@ -220,7 +238,10 @@ function runInstrument(
 
     const existing = activeVoices.get(id);
     if (existing && existing.noteIndex === index) return;
-    existing?.voice.stop();
+    if (existing) {
+      existing.voice.stop();
+      notes[existing.noteIndex].heldSince = null;
+    }
 
     const brightness = 1 - Math.min(Math.max(y / rect.height, 0), 1);
     const velocity = strikeVelocity(performance.now());
@@ -233,6 +254,7 @@ function runInstrument(
     const existing = activeVoices.get(id);
     if (!existing) return;
     existing.voice.stop();
+    notes[existing.noteIndex].heldSince = null;
     activeVoices.delete(id);
   }
 
@@ -290,13 +312,14 @@ function runInstrument(
     for (const note of notes) {
       const age = now - note.lastTrigger;
       const pulse = age < 900 ? Math.max(0, 1 - age / 900) * (0.5 + note.lastVelocity * 0.5) : 0;
+      const swell = note.heldSince === null ? 0 : Math.min((now - note.heldSince) / SWELL_MS, 1);
       const breathing = Math.sin(now / 1400 + note.hue) * 0.5 + 0.5;
-      const radius = 8 + breathing * 3 + pulse * 20;
+      const radius = 8 + breathing * 3 + pulse * 20 + swell * 10;
 
       ctx2d.beginPath();
-      ctx2d.fillStyle = `hsla(${note.hue}, 80%, ${60 + pulse * 20}%, ${0.55 + pulse * 0.45})`;
-      ctx2d.shadowColor = `hsla(${note.hue}, 90%, 65%, ${0.6 + pulse * 0.4})`;
-      ctx2d.shadowBlur = 12 + pulse * 30;
+      ctx2d.fillStyle = `hsla(${note.hue}, 80%, ${60 + pulse * 20 + swell * 10}%, ${0.55 + pulse * 0.45})`;
+      ctx2d.shadowColor = `hsla(${note.hue}, 90%, 65%, ${0.6 + pulse * 0.4 + swell * 0.3})`;
+      ctx2d.shadowBlur = 12 + pulse * 30 + swell * 18;
       ctx2d.arc(note.x, note.y, radius, 0, Math.PI * 2);
       ctx2d.fill();
     }
