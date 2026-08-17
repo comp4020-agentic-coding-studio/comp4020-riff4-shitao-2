@@ -26,6 +26,35 @@ which deliverable applies. Read both before you plan or build.
 `spec/README.md`, `PROCESS.md` and `reflections/README.md` are in this repo and
 say what they are for.
 
+## This prototype: Chime
+
+A pentatonic instrument in `main.ts`: `notes[]` is the fixed scale (three
+octaves of a major-pentatonic run plus one top note), laid out across the
+canvas in `layout()`. Pointer input (`pointerdown`/`pointermove`/`pointerup`/
+`pointercancel`) and keyboard input (the home row `a s d f g h j k l ;`) both
+funnel into the same `activeVoices` map keyed by an input id
+(`pointer:<id>`/`key:<key>`), so mouse, touch and keyboard chords all share one
+voice-management path — don't add a third, separate touch handler; Pointer
+Events already cover touch.
+
+- Every note belongs to the pentatonic scale on purpose: there is no way to
+  combine inputs into a wrong-sounding chord, so "no fail state" is structural,
+  not something to special-case in the input handling.
+- `AudioContext` is created lazily on first `pluck()` (autoplay policies block
+  it before a user gesture) and reused via the module-level `chain` — don't
+  create a second context.
+- The reverb is a synthesised noise-decay impulse (`impulseResponse()`), not a
+  loaded asset — keeps the instrument fully client-side with nothing to fetch.
+- `stylelint`'s `no-descending-specificity` flagged a `header h1` selector
+  sitting before a later bare `h1` rule. Fix was structural (an explicit
+  `.brand` class), not reordering — reordering only relocates the ambiguity to
+  wherever the next rule with overlapping specificity lands.
+- Verifying an interaction actually fires needs the real gesture, not a
+  screenshot of the idle state: `agent-browser mouse down`/`move`/`up` across
+  several notes, and `agent-browser press <key>`, both confirmed via a
+  mid-interaction screenshot (the glow ring) and `agent-browser errors` for a
+  clean console — a static screenshot only proves the dots exist.
+
 ## This file is yours
 
 A starting point, not a rulebook. As you learn what your prototype needs --- a
