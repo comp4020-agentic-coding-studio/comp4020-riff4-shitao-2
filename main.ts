@@ -15,6 +15,7 @@ interface Note {
   y: number;
   hue: number;
   lastTrigger: number;
+  lastVelocity: number;
 }
 
 interface AudioChain {
@@ -45,7 +46,29 @@ function runInstrument(
   notes.push(makeNote(BASE_FREQ, OCTAVES * 12));
 
   function makeNote(base: number, semitone: number): Note {
-    return { freq: base * 2 ** (semitone / 12), x: 0, y: 0, hue: 0, lastTrigger: -Infinity };
+    return {
+      freq: base * 2 ** (semitone / 12),
+      x: 0,
+      y: 0,
+      hue: 0,
+      lastTrigger: -Infinity,
+      lastVelocity: 0,
+    };
+  }
+
+  // How hard a note is struck comes from how the player moves, not a
+  // hardware sensor: the tighter the gap since the last note landed
+  // (glissando speed on pointer, playing speed on keyboard), the harder
+  // the hit reads. One clock, shared by both input paths, so a fast player
+  // and a slow player audibly differ regardless of which they're using.
+  let lastAnyTrigger = -Infinity;
+
+  function strikeVelocity(now: number): number {
+    const interval = now - lastAnyTrigger;
+    lastAnyTrigger = now;
+    const clamped = Math.min(Math.max(interval, 40), 700);
+    const fastness = 1 - (clamped - 40) / (700 - 40);
+    return 0.35 + fastness * 0.65;
   }
 
   function layout() {
@@ -109,7 +132,7 @@ function runInstrument(
     return buffer;
   }
 
-  function pluck(note: Note, brightness: number): Voice {
+  function pluck(note: Note, brightness: number, velocity: number): Voice {
     const { ctx, master, reverbSend } = ensureAudio();
     if (ctx.state === "suspended") void ctx.resume();
 
@@ -126,13 +149,20 @@ function runInstrument(
 
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 400 + brightness * 3200;
+    filter.frequency.value = 400 + brightness * 2600 + velocity * 1000;
     filter.Q.value = 0.7;
+
+    // A hard, fast hit snaps to peak quickly and rings short — percussive.
+    // A soft, slow one blooms in gradually and lingers — the same voice
+    // reading as a different gesture, not a different instrument.
+    const attack = 0.03 - velocity * 0.022;
+    const decayTo = 0.35 - velocity * 0.15;
+    const peak = 0.22 + velocity * 0.28;
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.35, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.5);
+    gain.gain.linearRampToValueAtTime(peak, now + attack);
+    gain.gain.exponentialRampToValueAtTime(peak * 0.34, now + decayTo);
 
     tone.connect(filter);
     shimmer.connect(filter);
@@ -144,6 +174,7 @@ function runInstrument(
     shimmer.start(now);
 
     note.lastTrigger = performance.now();
+    note.lastVelocity = velocity;
 
     let stopped = false;
     return {
@@ -192,7 +223,8 @@ function runInstrument(
     existing?.voice.stop();
 
     const brightness = 1 - Math.min(Math.max(y / rect.height, 0), 1);
-    const voice = pluck(notes[index], brightness);
+    const velocity = strikeVelocity(performance.now());
+    const voice = pluck(notes[index], brightness, velocity);
     activeVoices.set(id, { voice, noteIndex: index });
     dismissInvite();
   }
@@ -235,7 +267,8 @@ function runInstrument(
     if (index === null) return;
     const id = `key:${e.key.toLowerCase()}`;
     if (activeVoices.has(id)) return;
-    const voice = pluck(notes[index], 0.6);
+    const velocity = strikeVelocity(performance.now());
+    const voice = pluck(notes[index], 0.6, velocity);
     activeVoices.set(id, { voice, noteIndex: index });
     dismissInvite();
   });
@@ -256,7 +289,7 @@ function runInstrument(
     const now = performance.now();
     for (const note of notes) {
       const age = now - note.lastTrigger;
-      const pulse = age < 900 ? Math.max(0, 1 - age / 900) : 0;
+      const pulse = age < 900 ? Math.max(0, 1 - age / 900) * (0.5 + note.lastVelocity * 0.5) : 0;
       const breathing = Math.sin(now / 1400 + note.hue) * 0.5 + 0.5;
       const radius = 8 + breathing * 3 + pulse * 20;
 
