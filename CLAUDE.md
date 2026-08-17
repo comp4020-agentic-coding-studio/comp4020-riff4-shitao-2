@@ -65,6 +65,14 @@ Events already cover touch.
   future expressive dimension should ask the same question — does it exist
   on all three input types, or does it only work for pointer — before wiring
   it in.
+- `note.heldSince` is the second such shared-clock dimension: the audio
+  filter's brightening ramp and the visual halo's growth both read the same
+  `SWELL_MS` constant, so a note left ringing blooms audibly and visibly in
+  lockstep rather than the two being tuned separately to look/sound similar.
+  Whenever adding a new time-based expressive parameter, prefer wiring the
+  same constant into both the Web Audio scheduling and the canvas draw loop
+  over picking separate tunings for each — that's what keeps "the animation
+  ties tightly to the sound" true as the instrument grows.
 
 ## This file is yours
 

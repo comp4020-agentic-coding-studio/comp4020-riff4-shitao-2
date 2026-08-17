@@ -56,6 +56,24 @@ consonance is structural, not policed.
    burst's last note, at both viewports, with a clean console throughout.
    ([`383b5c9`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/383b5c9))
 
+5. **A second expressive axis from duration, not another hardware signal.**
+   Velocity already covered *how fast* a note was struck; the instrument still
+   played every held note identically regardless of how long it rang. The
+   same reasoning that ruled out `PointerEvent.pressure` for velocity applies
+   again here — but duration-of-hold has no such gap: `pointerdown`→`pointerup`
+   and `keydown`→`keyup` both bound a hold exactly the same way, so
+   `note.heldSince` (set at trigger, cleared on release or when a drag slides
+   onto a new note) drives one shared `SWELL_MS` constant used identically by
+   the audio filter's brightening ramp and the visual halo's growth — the
+   two are yoked to the same clock rather than tuned to look right
+   separately. Verified with `agent-browser`: held a note down via real
+   mouse events and, since the tool has no keyboard-hold primitive, a
+   `window.dispatchEvent(new KeyboardEvent(...))` pair on `window` for the
+   keyboard path, screenshotting at 0ms/1000ms/2300ms on both — the glow
+   visibly grows on both input paths, at both viewports, console clean
+   throughout; a quick tap showed no lingering swell.
+   ([`6fa3a61`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/6fa3a61))
+
 ## Before you ship
 
 `pnpm check:evidence` verifies your citations resolve to real commits, that
