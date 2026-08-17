@@ -38,6 +38,24 @@ consonance is structural, not policed.
    console throughout.
    ([`6888bcf`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/6888bcf))
 
+4. **Deepening: velocity from timing, not touch pressure.** The first build
+   already varied brightness with a touch's vertical position, but every
+   pluck was the same loudness and shape regardless of how it was played.
+   The instinct was to reach for `PointerEvent.pressure`, but that signal is
+   unreliable across devices (defaults to 0.5 for a mouse, often 0 for touch
+   without force support) and keyboard has no analogue at all --- so it
+   would only have deepened the pointer path, breaking the one-path-for-all
+   pattern the rest of the input handling holds to. The timing between
+   successive note-onsets is available on both paths and means the same
+   thing on both --- a fast glissando and a fast keyboard run are both "the
+   player just moved quickly" --- so `strikeVelocity()` uses one shared
+   clock to turn that gap into loudness, brightness and attack/decay shape.
+   Verified with `agent-browser`: a single isolated click (long gap, floor
+   velocity) against a rapid burst of clicks across different notes (short
+   gaps, near-peak velocity) shows a visibly larger, brighter glow on the
+   burst's last note, at both viewports, with a clean console throughout.
+   ([`383b5c9`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/383b5c9))
+
 ## Before you ship
 
 `pnpm check:evidence` verifies your citations resolve to real commits, that

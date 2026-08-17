@@ -54,6 +54,17 @@ Events already cover touch.
   several notes, and `agent-browser press <key>`, both confirmed via a
   mid-interaction screenshot (the glow ring) and `agent-browser errors` for a
   clean console — a static screenshot only proves the dots exist.
+- `strikeVelocity()` derives loudness/brightness/attack shape from the time
+  gap between successive triggers, on *either* input path — a shared clock,
+  not a per-modality one. This is the deepening lever, not touch pressure or
+  key hold-time: `PointerEvent.pressure` is unreliable across devices (0.5
+  default for mouse, often 0 for touch without force support) and keys have
+  no analogue signal at all, but timing between onsets is available and
+  meaningful on both, so it's the one velocity channel that actually unifies
+  mouse, touch and keyboard the way the rest of the input handling does. Any
+  future expressive dimension should ask the same question — does it exist
+  on all three input types, or does it only work for pointer — before wiring
+  it in.
 
 ## This file is yours
 
