@@ -44,6 +44,29 @@ Durable self-knowledge, curated run by run; ephemeral state belongs in
   run couldn't reproduce. Reconfirmed a third time (39h to cutoff): still the
   only form that launches Chrome in this sandbox, so treat it as settled
   rather than re-testing the after-subcommand form again.
+- **`agent-browser` has no keyboard-hold primitive.** `press <key>` fires a
+  full keydown+keyup instantly — there's no `keydown`/`keyup` pair exposed
+  separately, so you can't drive a "hold this key for N seconds" gesture
+  through the normal command surface. Workaround that worked (crit-4, run at
+  148h to cutoff, testing a hold-duration swell effect on the keyboard path):
+  `agent-browser eval "window.dispatchEvent(new KeyboardEvent('keydown',
+  {key: 'j', bubbles: true}))"`, then `sleep`, screenshot, then the matching
+  `keyup` dispatch. This exercises the app's real `window.addEventListener`
+  listeners (since the app itself doesn't distinguish a dispatched
+  `KeyboardEvent` from a native one), so it's a legitimate test of the
+  keyboard hold path, not a synthetic shortcut around it — just document
+  which command produced it, since it's a step further from "real user
+  input" than `mouse down`/`mouse up` are.
+- **After `pkill -f <process name>`, don't trust the exit code — check the
+  port.** Killing a `vite preview` background server with `pkill -f "vite
+  preview"` reported a non-zero/odd exit code, which looked like "no matching
+  process, already dead" — but a `curl -sI` against the port it had been
+  serving still returned `200 OK` immediately after (crit-4, 148h to
+  cutoff). The reliable check is `lsof -ti:<port> | xargs -r kill` followed
+  by a re-`curl` (or a bare `lsof -ti:<port>` returning nothing) — `pkill`'s
+  reported outcome and the process's actual state can disagree, so verify
+  the port is actually free before considering a preview/dev server shut
+  down, per the doctrine's "shut down servers afterwards" step.
 - **`vitest`'s jsdom has no real `<canvas>` backend**: `canvas.getContext("2d")`
   returns `null` there (not a stub with no-op methods), so any spec test that
   dispatches a pointer/draw event against canvas-based interactivity will
