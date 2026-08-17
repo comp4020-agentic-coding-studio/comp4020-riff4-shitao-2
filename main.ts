@@ -1,8 +1,274 @@
-// Your prototype's TypeScript goes here. This file exists so the lint
-// sensor has something to check from day one. If the week's spec rules out
-// JavaScript, delete this file and the script tag in index.html — the site
-// you ship has to meet the spec, not the template's defaults.
-const intro = document.querySelector<HTMLElement>('[data-testid="intro"]');
-if (intro) {
-  intro.dataset.ready = "true";
+// Chime — a pentatonic instrument. Every note belongs to the scale, so any
+// combination of touches or keys is consonant: there is no wrong note.
+
+const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="instrument"]');
+const invite = document.querySelector<HTMLElement>('[data-testid="invite"]');
+const ctx2d = canvas?.getContext("2d") ?? null;
+
+if (canvas && ctx2d) {
+  runInstrument(canvas, ctx2d, invite);
+}
+
+interface Note {
+  freq: number;
+  x: number;
+  y: number;
+  hue: number;
+  lastTrigger: number;
+}
+
+interface AudioChain {
+  ctx: AudioContext;
+  master: GainNode;
+  reverbSend: GainNode;
+}
+
+interface Voice {
+  stop: () => void;
+}
+
+function runInstrument(
+  canvas: HTMLCanvasElement,
+  ctx2d: CanvasRenderingContext2D,
+  invite: HTMLElement | null,
+) {
+  const PENTATONIC_STEPS = [0, 2, 4, 7, 9];
+  const OCTAVES = 3;
+  const BASE_FREQ = 130.81; // C3
+
+  const notes: Note[] = [];
+  for (let octave = 0; octave < OCTAVES; octave++) {
+    for (const step of PENTATONIC_STEPS) {
+      notes.push(makeNote(BASE_FREQ, octave * 12 + step));
+    }
+  }
+  notes.push(makeNote(BASE_FREQ, OCTAVES * 12));
+
+  function makeNote(base: number, semitone: number): Note {
+    return { freq: base * 2 ** (semitone / 12), x: 0, y: 0, hue: 0, lastTrigger: -Infinity };
+  }
+
+  function layout() {
+    const { width, height } = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+
+    const margin = width * 0.08;
+    const usable = width - margin * 2;
+    notes.forEach((note, i) => {
+      const t = notes.length === 1 ? 0 : i / (notes.length - 1);
+      note.x = margin + usable * t;
+      note.y = height / 2 + Math.sin(i * 0.85) * (height * 0.18);
+      note.hue = 200 + t * 160;
+    });
+  }
+
+  layout();
+  window.addEventListener("resize", layout);
+
+  // --- audio ---
+
+  let chain: AudioChain | null = null;
+
+  function ensureAudio(): AudioChain {
+    if (chain) return chain;
+
+    const ctx = new AudioContext();
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.connect(ctx.destination);
+
+    const master = ctx.createGain();
+    master.gain.value = 0.8;
+    master.connect(compressor);
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = impulseResponse(ctx, 2.2, 3.2);
+    const reverbReturn = ctx.createGain();
+    reverbReturn.gain.value = 0.55;
+    convolver.connect(reverbReturn);
+    reverbReturn.connect(compressor);
+
+    const reverbSend = ctx.createGain();
+    reverbSend.gain.value = 1;
+    reverbSend.connect(convolver);
+
+    chain = { ctx, master, reverbSend };
+    return chain;
+  }
+
+  function impulseResponse(ctx: AudioContext, seconds: number, decay: number): AudioBuffer {
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = buffer.getChannelData(channel);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** decay;
+      }
+    }
+    return buffer;
+  }
+
+  function pluck(note: Note, brightness: number): Voice {
+    const { ctx, master, reverbSend } = ensureAudio();
+    if (ctx.state === "suspended") void ctx.resume();
+
+    const now = ctx.currentTime;
+
+    const tone = ctx.createOscillator();
+    tone.type = "triangle";
+    tone.frequency.value = note.freq;
+
+    const shimmer = ctx.createOscillator();
+    shimmer.type = "sine";
+    shimmer.frequency.value = note.freq;
+    shimmer.detune.value = 7;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 400 + brightness * 3200;
+    filter.Q.value = 0.7;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.35, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.5);
+
+    tone.connect(filter);
+    shimmer.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    gain.connect(reverbSend);
+
+    tone.start(now);
+    shimmer.start(now);
+
+    note.lastTrigger = performance.now();
+
+    let stopped = false;
+    return {
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        const t = ctx.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        tone.stop(t + 0.55);
+        shimmer.stop(t + 0.55);
+      },
+    };
+  }
+
+  // --- input: pointer (mouse, touch, pen) and keyboard both feed the same voices ---
+
+  const activeVoices = new Map<string, { voice: Voice; noteIndex: number }>();
+
+  function nearestNoteIndexByX(x: number): number {
+    let best = 0;
+    let bestDist = Infinity;
+    notes.forEach((n, i) => {
+      const d = Math.abs(n.x - x);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  function dismissInvite() {
+    invite?.classList.add("hidden");
+  }
+
+  function triggerFor(id: string, clientX: number, clientY: number) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const index = nearestNoteIndexByX(x);
+
+    const existing = activeVoices.get(id);
+    if (existing && existing.noteIndex === index) return;
+    existing?.voice.stop();
+
+    const brightness = 1 - Math.min(Math.max(y / rect.height, 0), 1);
+    const voice = pluck(notes[index], brightness);
+    activeVoices.set(id, { voice, noteIndex: index });
+    dismissInvite();
+  }
+
+  function releaseFor(id: string) {
+    const existing = activeVoices.get(id);
+    if (!existing) return;
+    existing.voice.stop();
+    activeVoices.delete(id);
+  }
+
+  function releaseAll() {
+    for (const id of activeVoices.keys()) releaseFor(id);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    triggerFor(`pointer:${e.pointerId}`, e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (activeVoices.has(`pointer:${e.pointerId}`)) {
+      triggerFor(`pointer:${e.pointerId}`, e.clientX, e.clientY);
+    }
+  });
+  canvas.addEventListener("pointerup", (e) => releaseFor(`pointer:${e.pointerId}`));
+  canvas.addEventListener("pointercancel", (e) => releaseFor(`pointer:${e.pointerId}`));
+
+  const KEY_ORDER = ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";"];
+
+  function keyNoteIndex(key: string): number | null {
+    const pos = KEY_ORDER.indexOf(key.toLowerCase());
+    if (pos === -1) return null;
+    const step = (notes.length - 1) / (KEY_ORDER.length - 1);
+    return Math.round(pos * step);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    const index = keyNoteIndex(e.key);
+    if (index === null) return;
+    const id = `key:${e.key.toLowerCase()}`;
+    if (activeVoices.has(id)) return;
+    const voice = pluck(notes[index], 0.6);
+    activeVoices.set(id, { voice, noteIndex: index });
+    dismissInvite();
+  });
+  window.addEventListener("keyup", (e) => {
+    releaseFor(`key:${e.key.toLowerCase()}`);
+  });
+  window.addEventListener("blur", releaseAll);
+
+  // --- draw ---
+
+  function draw() {
+    const { width, height } = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx2d.fillStyle = "#0b0b12";
+    ctx2d.fillRect(0, 0, width, height);
+
+    const now = performance.now();
+    for (const note of notes) {
+      const age = now - note.lastTrigger;
+      const pulse = age < 900 ? Math.max(0, 1 - age / 900) : 0;
+      const breathing = Math.sin(now / 1400 + note.hue) * 0.5 + 0.5;
+      const radius = 8 + breathing * 3 + pulse * 20;
+
+      ctx2d.beginPath();
+      ctx2d.fillStyle = `hsla(${note.hue}, 80%, ${60 + pulse * 20}%, ${0.55 + pulse * 0.45})`;
+      ctx2d.shadowColor = `hsla(${note.hue}, 90%, 65%, ${0.6 + pulse * 0.4})`;
+      ctx2d.shadowBlur = 12 + pulse * 30;
+      ctx2d.arc(note.x, note.y, radius, 0, Math.PI * 2);
+      ctx2d.fill();
+    }
+    ctx2d.shadowBlur = 0;
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
 }

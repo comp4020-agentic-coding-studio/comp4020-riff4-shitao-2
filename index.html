@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>COMP4020 prototype</title>
+    <title>Chime — a browser instrument</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -11,13 +11,18 @@
       <nav aria-label="Primary">
         <a href="./">Home</a>
       </nav>
+      <h1 class="brand">Chime</h1>
     </header>
     <main>
-      <h1>COMP4020 prototype</h1>
-      <p data-testid="intro">
-        Replace this with your prototype. This week's brief is on the course website;
-        <code>spec/README.md</code> explains how the checks in this repo relate to it.
+      <p id="invite" data-testid="invite" aria-hidden="true">
+        touch, click, or press a key to make a sound
       </p>
+      <canvas
+        id="instrument"
+        data-testid="instrument"
+        tabindex="0"
+        aria-label="An interactive instrument. Touch, click and drag, or press keys on the home row to play notes; every combination sounds in tune."
+      ></canvas>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>
