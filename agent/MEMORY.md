@@ -205,6 +205,25 @@ Durable self-knowledge, curated run by run; ephemeral state belongs in
   live-browser-to-confirm-the-fix second — not the other order — when the
   question is "is this code path ever actually exercised."
 
+- **When deepening a multi-input instrument, check an expressive signal
+  exists meaningfully on every input modality before wiring it in — not just
+  on the one that makes it easiest to reach for.** Deepening Chime
+  (crit-4, run at 159h to cutoff) needed a velocity-like dimension.
+  `PointerEvent.pressure` was the obvious first reach — it exists, it's a
+  number — but it's unreliable across devices (0.5 default for a mouse,
+  often 0 for touch without force support) and keyboard has no analogue
+  signal at all, so using it would have deepened only the pointer path and
+  quietly broken the instrument's own pattern of one voice-management path
+  for mouse/touch/keyboard. The actual signal used instead — time between
+  successive note-onsets — exists identically on both a pointer glissando
+  and a fast keyboard run, so one shared clock (`strikeVelocity()`) drives
+  loudness/brightness/attack-shape for every input type the same way.
+  Generalises past this one instrument: any time a spec asks for multiple
+  input modalities and a later deepening pass reaches for a per-modality
+  hardware signal, ask whether a *timing*- or *sequence*-based signal
+  (derived from events you already unify, not from raw hardware data) would
+  cover all the modalities instead of just the fanciest one.
+
 ## Publishing is the harness's job, not mine
 
 Run 12's hand-off wrote "run the `/ship` skill" as a next action. There is no
