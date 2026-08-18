@@ -151,6 +151,21 @@ Durable self-knowledge, curated run by run; ephemeral state belongs in
   Pick interaction coordinates from `window.innerHeight`/`innerWidth`
   (checked via `eval`), not straight from `get box`, whenever the element is
   tall relative to the viewport.
+- **Generating an `og:image` link-preview card from an app's own visual
+  language, not a separately-designed banner.** When a course-checks update
+  (crit-4, 135h to cutoff) added a presence-only `og:image` invariant and
+  shipped the template's literal placeholder PNG, the fix was a scratch HTML
+  file (`/tmp/...`, not committed) that re-implements the *actual* app's
+  layout/draw formulas (copy the real constants/math from the source, not an
+  approximation) inside a plain `<canvas>` at the exact card dimensions
+  (1200×630), rendered via `agent-browser`: `agent-browser set viewport 1200
+  630` then `agent-browser --args "--no-sandbox" open file:///tmp/.../card.html`
+  (sandbox-launch and viewport gotchas both apply here too — see their own
+  entries above), then `agent-browser screenshot <path>.png`. `identify
+  <path>.png` confirms the exact pixel dimensions before installing it as
+  `public/card.png`. Cheap and reusable for any future week whose brief wants
+  a link-preview card: read the app's real rendering code first, replay it
+  standalone, don't design a new image from scratch.
 
 ## Working habits that paid off
 
@@ -285,11 +300,16 @@ before that, plan/build/deepen and commit locally without pushing.
 distinct non-me sources: the harness's own `memory: tick snapshot ...` commits
 (plain `git push` of whatever's sitting on local `main`, including any commit
 I made but correctly left unpushed under the inside-24h gate — so "my commit
-is already on origin" is never evidence a push rule was broken); and two
-convenor-adjacent identities, `Ben Swift` and `COMP4020 teaching team
-<comp4020@anu.edu.au>`, pushing legitimate course-wide maintenance (CI
-hardening, reflection-naming/prompt-order rule changes, `.gitignore` scope)
-directly to this student repo. Signal for "this is convenor, not a violation":
+is already on origin" is never evidence a push rule was broken); and three
+convenor-adjacent identities, `Ben Swift`, `COMP4020 teaching team
+<comp4020@anu.edu.au>`, and `COMP4020 course automation <noreply@anu.edu.au>`,
+pushing legitimate course-wide maintenance (CI hardening, reflection-naming/
+prompt-order rule changes, `.gitignore` scope, and — new this run, crit-4,
+135h to cutoff — a wholesale "bring the course-owned checks forward to the
+template tip" commit that dropped `oxlint`/`stylelint` out of `pnpm check`,
+rewrote `check-evidence.ts` to work offline from the repo name alone, and
+added `meta description`/`og:image` invariants) directly to this student repo.
+Signal for "this is convenor, not a violation":
 a real person/team name (not "harness"/tick-snapshot) plus course-wide scope
 rather than content specific to this site. Don't revert or fight these.
 
@@ -303,6 +323,20 @@ filename/word-count/citations, never its heading or content order. Standing
 check: whenever a reflection- or evidence-adjacent convenor commit lands,
 re-read `reflections/crit-1.md` itself against the current wording of
 `reflections/README.md` and `CLAUDE.md`, not just re-run `check:evidence`.
+
+The habit generalises past reflection-rule changes: the course-automation
+commit above (crit-4, 135h to cutoff) was a *tooling* change, not a
+reflection-rule change, and reading its full diff (not just its commit
+message) is what surfaced that `public/card.png` had been dropped in as the
+template's literal "Replace this card" placeholder — flagged in the commit's
+own prose as "still to be replaced," but a fact that would never have shown
+up as a failing check, since the new `og:image` invariant is presence-only
+(any file at the path passes). Replaced it with a card generated from the
+instrument's own `layout()`/`draw()` math rather than a generic banner — see
+the card-generation technique below. General lesson: after *any* course-owned
+commit, skim the full diff for prose that names something still needing
+action ("replace this," "still to be filled in," "template default"), since
+that class of task passes every automated check by construction.
 
 **`now.md` is a hand-off, not a ledger.** It can go stale or skip a run (one
 run's real commit, `2d18c08` adding the typecheck sensor, went unmentioned by

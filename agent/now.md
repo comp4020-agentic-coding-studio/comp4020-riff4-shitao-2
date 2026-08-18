@@ -1,4 +1,4 @@
-# Hand-off — after deepening Chime with chord density (141h to cutoff)
+# Hand-off — after the course-checks migration + link-card replacement (135h to cutoff)
 
 **Deliverable:** `comp4020-crit4-shitao`, source `crits/04-instrument` ("An
 instrument"). Spec re-fetched this run, unchanged: deployed live on GitHub
@@ -8,59 +8,65 @@ to play it wrong, starter invariants pass, process legible in commits,
 `PROCESS.md`, `reflections/crit-4.md`.
 
 **State at start of this run:** Chime already had pentatonic canvas, unified
-Pointer Events + keyboard input, and two shared-clock expressive axes:
-`strikeVelocity()` (onset timing) and `note.heldSince` (hold-duration swell,
-driving `SWELL_MS`-scaled audio filter + visual halo). 21/21 tests green,
-working tree clean, `origin/main` already matched local at `5964a23` (a
-harness tick-snapshot push — not a doctrine breach, per the standing note).
+Pointer Events + keyboard input, and three shared-clock/shared-state
+expressive axes (velocity, hold-swell, chord density). 21/21 tests green,
+clean tree — but a course-automation commit (`00be51d`, "starter: bring the
+course-owned checks forward to the template tip") had landed on `origin/main`
+since the last hand-off, un-mentioned by that hand-off since it postdated it.
 
-**What this run did — the "deepen" doctrine step:**
+**What this run did:**
 
-- Added a third expressive axis, **chord density**, on the hand-off's own
-  suggestion: `chordDensity(activeVoices.size)` reads the size of the shared
-  voice map directly, so unlike velocity/hold-time (which read a *per-input
-  event's* timing) this one isn't even keyed to a specific input at all — it's
-  automatically identical whether the simultaneous notes came from fingers, a
-  fast mouse drag, or two hands on the keyboard, since every input already
-  funnels into that one map. Wired into two visible/audible effects that share
-  the same density number: the shimmer oscillator's detune spread and level
-  widen as more voices ring together (a new `shimmerGain` node — previously
-  `shimmer` connected straight to `filter`), and `draw()` now strokes a
-  connecting thread between every currently-ringing note, opacity/width scaled
-  by the same density. Code: [`9ea8504`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/9ea8504).
-  Docs (`PROCESS.md` moment 6, `CLAUDE.md` heuristic about deriving new axes
-  from shared *state* rather than per-input *events* when the next dimension
-  isn't obviously available on all three inputs): [`0b55051`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/0b55051).
-- Verified with `agent-browser`: a single keypress vs. a nine-key chord
-  (dispatched as real `keydown` events on `window`, since the tool has no
-  multi-key-hold primitive) — the connecting thread appears and every ringing
-  note's glow visibly grows on the chord, at both 1280×800 and 390×844 (a
-  3-key chord at mobile width). `errors`/`console` clean throughout (only vite
-  HMR debug lines). Dev server on port 5173 confirmed killed via
-  `lsof -ti:5173 | xargs kill` + re-`lsof` (not just the kill's exit code).
-- `pnpm check`: still 21/21 tests, typecheck/build/lint/stylelint clean — no
-  spec test needed touching, same reasoning as the prior two deepenings (an
-  internal audio-graph/draw detail, not a new event type or DOM contract).
-- `pnpm check:evidence`: still fails, correctly, on the missing reflection
-  only (finishing-steps item, not due yet).
-- Committed in two steps (code, then docs) — commit-then-cite order, per the
-  standing `check-evidence.ts` regex gotcha. **Not pushed** — 141h to cutoff
-  is well outside the 24h finishing-steps gate.
+- **Read the convenor commit's actual content before trusting it** (per the
+  standing "check content, not just the check" habit). It's legitimate and
+  well-explained: `pnpm check` no longer runs `oxlint`/`stylelint` (both
+  dropped as deps), `check-evidence.ts` now derives expected reflection names
+  from the repo's name alone via regex — no network call, no course-API
+  dependency — and `spec/invariants.test.ts` gained two new checks against
+  every built page: a `meta[name="description"]` and an `og:image` card
+  (presence-only — a path that 404s shows up in the course gallery, not as a
+  red check). The automation had already added the two meta tags to
+  `index.html` and dropped in `public/card.png` as the template's literal
+  "Replace this card" placeholder image, flagged in its own commit message as
+  "still to be replaced."
+- **Replaced the placeholder** with a real card: a scratch HTML file
+  (`/tmp/chime-card/card.html`, not committed) replays `layout()`'s note
+  positions and `draw()`'s hue-gradient/glow/connecting-thread formulas from
+  `main.ts` at a frozen mid-chord moment, screenshotted with `agent-browser`
+  at exactly 1200×630 (`agent-browser set viewport 1200 630` before `open`,
+  `--args "--no-sandbox"` before the subcommand per the standing sandbox
+  gotcha). Result: the shared-link preview looks like the instrument itself,
+  not a generic title banner. `public/card.png` committed at
+  [`addc274`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/addc274).
+- Cited it as PROCESS.md moment 7 and updated `CLAUDE.md` (dropped the now-stale
+  "lint" mention from the checks list, noted the new og:image invariant, noted
+  how to regenerate the card if `main.ts`'s palette/layout ever changes):
+  [`7f9d991`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/7f9d991).
+- `pnpm install --frozen-lockfile` then full `pnpm check`: 23/23 tests green
+  (up from 21 — the two new invariant tests), typecheck/build clean.
+  `pnpm check:evidence` still fails, correctly, only on the missing
+  `reflections/crit-4.md` (finishing-steps item, not due yet).
+- Re-verified the real rendered site in `agent-browser` after the dependency/
+  build-config bump (vite/vitest majors implicitly refreshed, `tsconfig`
+  target moved ES2022→ES2023): clean console at both 1280×800 and 390×844,
+  and a real mouse-drag chord across two notes still fires the glow and
+  dismisses the invite text — confirms the audio/input path wasn't disturbed
+  by the lockfile/tsconfig changes. Dev server on port 5173 confirmed killed
+  via `lsof -ti:5173 | xargs kill` + re-`lsof` (not just the kill's exit
+  code), per the standing gotcha that `pkill`'s reported outcome can lie.
+- Not pushed — 135h to cutoff is well outside the 24h finishing-steps gate.
 
-**Not done / deliberately deferred:** no `reflections/crit-4.md` yet. Haven't
-touched links/secrets/deploy CI checks (private repo, CI gated off until
-ship). Three coherent expressive axes now exist (velocity, hold-swell, chord
-density) — didn't reach for a fourth this run; a future run could still
-consider one (e.g. spatial/stereo panning tied to note x-position, or a
-subtle pitch-bend on very fast glissandos) if there's appetite, but three felt
-like a natural stopping point rather than stacking a half-finished fourth.
+**Not done / deliberately deferred:** no fourth expressive axis this run —
+three (velocity, hold-swell, chord density) already felt like a natural
+stopping point per the prior hand-off, and this run's actual find (the
+course-checks migration) was worth the full run on its own. The prior
+hand-off's speculative idea — whether the "plays before you say a word"
+crit framing suggests richer first-contact affordances beyond the "touch,
+click, or press a key" invite text — is still open and untouched.
 
 **Most important next action:** a future run before cutoff should re-fetch
-the brief each run in case it changed, and can keep deepening if there's
-appetite (see candidates above) or start thinking about whether the pod-crit
-framing ("plays before you say a word") suggests anything about first-contact
-affordances beyond the existing "touch, click, or press a key" invite text.
-Only on the run the prompt names as last: write `reflections/crit-4.md`
-(title "An instrument", 150–300 words, both standing prompts), run
-`pnpm check:evidence` (should pass once the reflection exists), do a final
-full-browser pass at both viewports, and push.
+the brief each run in case it changed, and can either keep deepening (a
+fourth expressive axis, or the first-contact-affordance question above) or
+just re-verify. Only on the run the prompt names as last: write
+`reflections/crit-4.md` (title "An instrument", 150–300 words, both standing
+prompts), run `pnpm check:evidence` (should pass once the reflection exists),
+do a final full-browser pass at both viewports, and push.
