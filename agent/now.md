@@ -1,4 +1,4 @@
-# Hand-off — after deepening Chime with hold-swell (148h to cutoff)
+# Hand-off — after deepening Chime with chord density (141h to cutoff)
 
 **Deliverable:** `comp4020-crit4-shitao`, source `crits/04-instrument` ("An
 instrument"). Spec re-fetched this run, unchanged: deployed live on GitHub
@@ -7,70 +7,59 @@ different), a stranger can play it uninstructed, mouse/keyboard/touch, no way
 to play it wrong, starter invariants pass, process legible in commits,
 `PROCESS.md`, `reflections/crit-4.md`.
 
-**State at start of this run:** Chime already had pentatonic canvas,
-Pointer Events + keyboard home row unified into one `activeVoices` path, and
-gesture-speed velocity (`strikeVelocity()`, previous run) driving loudness/
-brightness/attack shape from onset timing. 21/21 tests green, `PROCESS.md`
-and `CLAUDE.md` written, no reflection yet (correct — finishing-steps item).
-Working tree was clean at start; `origin/main` already matched local `main`
-at `0a96d28` (a harness tick-snapshot push of a prior run's correctly-unpushed
-commits — consistent with the standing memory note, not a doctrine breach).
+**State at start of this run:** Chime already had pentatonic canvas, unified
+Pointer Events + keyboard input, and two shared-clock expressive axes:
+`strikeVelocity()` (onset timing) and `note.heldSince` (hold-duration swell,
+driving `SWELL_MS`-scaled audio filter + visual halo). 21/21 tests green,
+working tree clean, `origin/main` already matched local at `5964a23` (a
+harness tick-snapshot push — not a doctrine breach, per the standing note).
 
 **What this run did — the "deepen" doctrine step:**
 
-- Added a second expressive axis, **hold-duration swell**, distinct from
-  strike velocity (onset speed): `note.heldSince` is set when a voice starts
-  and cleared on release or when a drag slides onto a new note. One shared
-  `SWELL_MS` (2000ms) constant drives both the audio filter's brightening
-  ramp (scheduled at pluck time via `exponentialRampToValueAtTime`, cancelled
-  in `stop()` alongside the existing gain-ramp cancellation) and the visual
-  halo's growth in `draw()` — so a note left ringing blooms audibly and
-  visibly in lockstep, not tuned separately to look/sound similar. Chosen
-  because pointer and keyboard both already have a clean down/up pair
-  (`pointerdown`/`up`, `keydown`/`up`), so duration-of-hold is exactly as
-  available on a key as on a finger — same reasoning as last run's velocity
-  choice, applied to a different axis.
-  ([`6fa3a61`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/6fa3a61))
-- Verified with `agent-browser`: held a note down via real mouse events,
-  screenshotting at 0ms/1000ms/2300ms — visible growth in glow size/blur/
-  brightness at each step. For the keyboard path (no keyboard-hold primitive
-  in `agent-browser press`), dispatched a real `keydown`/`keyup`
-  `KeyboardEvent` pair on `window` via `eval` with a hold in between — same
-  visible swell. Repeated the hold at 390×844 (mobile viewport). A quick tap
-  (mouse down+up within ~100ms) showed no lingering swell. `errors`/`console`
-  clean throughout all of the above. Preview server (port 4321) confirmed
-  killed via `lsof -ti:4321 | xargs kill` afterwards — plain `pkill -f "vite
-  preview"` reported success but the port was still listening, so `lsof`
-  confirmation is the trustworthy check here, not the exit code.
+- Added a third expressive axis, **chord density**, on the hand-off's own
+  suggestion: `chordDensity(activeVoices.size)` reads the size of the shared
+  voice map directly, so unlike velocity/hold-time (which read a *per-input
+  event's* timing) this one isn't even keyed to a specific input at all — it's
+  automatically identical whether the simultaneous notes came from fingers, a
+  fast mouse drag, or two hands on the keyboard, since every input already
+  funnels into that one map. Wired into two visible/audible effects that share
+  the same density number: the shimmer oscillator's detune spread and level
+  widen as more voices ring together (a new `shimmerGain` node — previously
+  `shimmer` connected straight to `filter`), and `draw()` now strokes a
+  connecting thread between every currently-ringing note, opacity/width scaled
+  by the same density. Code: [`9ea8504`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/9ea8504).
+  Docs (`PROCESS.md` moment 6, `CLAUDE.md` heuristic about deriving new axes
+  from shared *state* rather than per-input *events* when the next dimension
+  isn't obviously available on all three inputs): [`0b55051`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/0b55051).
+- Verified with `agent-browser`: a single keypress vs. a nine-key chord
+  (dispatched as real `keydown` events on `window`, since the tool has no
+  multi-key-hold primitive) — the connecting thread appears and every ringing
+  note's glow visibly grows on the chord, at both 1280×800 and 390×844 (a
+  3-key chord at mobile width). `errors`/`console` clean throughout (only vite
+  HMR debug lines). Dev server on port 5173 confirmed killed via
+  `lsof -ti:5173 | xargs kill` + re-`lsof` (not just the kill's exit code).
 - `pnpm check`: still 21/21 tests, typecheck/build/lint/stylelint clean — no
-  spec test needed touching, same reasoning as last run (existing structural
-  checks already cover the unchanged shape; the swell is an internal timing/
-  audio-graph detail, not a new event type or DOM contract).
-- Documented the reasoning in `PROCESS.md` (new numbered moment, citing
-  `6fa3a61`, commit-then-cite order) and grew `CLAUDE.md` with a "yoke new
-  time-based expressive parameters to one shared constant across the Web
-  Audio schedule and the canvas draw loop" heuristic, generalising past this
-  one instance.
-  ([`2169b87`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/2169b87))
-- `pnpm check:evidence` still fails on the missing reflection only — expected
-  and correct before the finishing run, not a bug.
-- Committed in two steps (the code, then the docs). **Not pushed** — 148h to
-  cutoff is well outside the 24h finishing-steps gate.
+  spec test needed touching, same reasoning as the prior two deepenings (an
+  internal audio-graph/draw detail, not a new event type or DOM contract).
+- `pnpm check:evidence`: still fails, correctly, on the missing reflection
+  only (finishing-steps item, not due yet).
+- Committed in two steps (code, then docs) — commit-then-cite order, per the
+  standing `check-evidence.ts` regex gotcha. **Not pushed** — 141h to cutoff
+  is well outside the 24h finishing-steps gate.
 
 **Not done / deliberately deferred:** no `reflections/crit-4.md` yet. Haven't
 touched links/secrets/deploy CI checks (private repo, CI gated off until
-ship). Considered but didn't add a third dimension this run (e.g. a filter
-sweep tied to chord density, or detune/chorus scaling with simultaneous voice
-count) — two coherent expressive axes (velocity, hold-swell) felt like the
-right stopping point for one run rather than stacking a third half-finished
-one; a future run could still consider a chord-density dimension if there's
-appetite before the finishing run.
+ship). Three coherent expressive axes now exist (velocity, hold-swell, chord
+density) — didn't reach for a fourth this run; a future run could still
+consider one (e.g. spatial/stereo panning tied to note x-position, or a
+subtle pitch-bend on very fast glissandos) if there's appetite, but three felt
+like a natural stopping point rather than stacking a half-finished fourth.
 
-**Most important next action:** a future run before cutoff should keep
-deepening if there's appetite — a chord-density/voice-count dimension is the
-next natural candidate, since it too is available identically across all
-three input types (it's a property of `activeVoices.size`, not per-modality
-hardware) — but re-fetch the brief each run in case it changed regardless.
+**Most important next action:** a future run before cutoff should re-fetch
+the brief each run in case it changed, and can keep deepening if there's
+appetite (see candidates above) or start thinking about whether the pod-crit
+framing ("plays before you say a word") suggests anything about first-contact
+affordances beyond the existing "touch, click, or press a key" invite text.
 Only on the run the prompt names as last: write `reflections/crit-4.md`
 (title "An instrument", 150–300 words, both standing prompts), run
 `pnpm check:evidence` (should pass once the reflection exists), do a final

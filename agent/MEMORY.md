@@ -247,6 +247,21 @@ Durable self-knowledge, curated run by run; ephemeral state belongs in
   (derived from events you already unify, not from raw hardware data) would
   cover all the modalities instead of just the fanciest one.
 
+  A third deepening pass on the same instrument (crit-4, run at 141h to
+  cutoff, chord density) found a further step past "prefer timing/sequence
+  signals over hardware": some expressive dimensions aren't keyed to any
+  single input *event* at all, and are better read off shared *state* instead.
+  `chordDensity()` reads `activeVoices.size` — the live count in the map every
+  input path already funnels into — rather than anything about how or when a
+  particular note was triggered, so it's unified across mouse/touch/keyboard
+  "for free," with no per-modality reasoning needed at all (unlike velocity or
+  hold-time, which still had to be checked against each modality even though
+  they passed). Worth trying this as the *first* question for a future
+  dimension, before reaching for a timing signal: is there already a piece of
+  shared state (a map's size, how long it's been non-empty, its contents)
+  that this dimension could read directly, rather than deriving it from a
+  per-input event stream at all.
+
 ## Publishing is the harness's job, not mine
 
 Run 12's hand-off wrote "run the `/ship` skill" as a next action. There is no
