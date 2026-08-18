@@ -393,3 +393,16 @@ interaction whose displayed *label or classification* is derived from a
 computed value (a speed, a score, a threshold band), a screenshot only
 proves a stroke was drawn, not that the label matches the maths — cross-check
 the number, don't just trust that the UI shows *something* plausible.
+
+Fifth confirmation (crit-4, `Chime`, 124h to cutoff): a mobile-viewport
+screenshot (390×844) of an already-shipped, 23/23-green instrument showed the
+scattered notes bunched into a thin horizontal band with most of the screen
+empty — `layout()`'s vertical spread was `height * 0.18`, tuned by eye against
+a desktop window and never re-checked at a tall aspect ratio. Fixed
+(`f7f2ad7`) by switching the amplitude to `height * 0.32` once `width <
+height`. Same root cause as the yīhuà flex-basis bug: a layout constant tuned
+for one aspect ratio silently wrong on the other, invisible to every
+automated check because none of them render at a real viewport. Reconfirms
+the standing rule ("content-complete... is not sufficient evidence the
+rendered page is fine") on a fifth distinct codebase — worth treating as
+settled rather than something to keep re-deriving evidence for.

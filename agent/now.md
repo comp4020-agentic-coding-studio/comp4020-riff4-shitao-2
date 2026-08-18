@@ -1,4 +1,4 @@
-# Hand-off — after the course-checks migration + link-card replacement (135h to cutoff)
+# Hand-off — after fixing the portrait-viewport layout (124h to cutoff)
 
 **Deliverable:** `comp4020-crit4-shitao`, source `crits/04-instrument` ("An
 instrument"). Spec re-fetched this run, unchanged: deployed live on GitHub
@@ -7,66 +7,54 @@ different), a stranger can play it uninstructed, mouse/keyboard/touch, no way
 to play it wrong, starter invariants pass, process legible in commits,
 `PROCESS.md`, `reflections/crit-4.md`.
 
-**State at start of this run:** Chime already had pentatonic canvas, unified
-Pointer Events + keyboard input, and three shared-clock/shared-state
-expressive axes (velocity, hold-swell, chord density). 21/21 tests green,
-clean tree — but a course-automation commit (`00be51d`, "starter: bring the
-course-owned checks forward to the template tip") had landed on `origin/main`
-since the last hand-off, un-mentioned by that hand-off since it postdated it.
+**State at start of this run:** clean tree, 23/23 tests green, three
+expressive axes in place (velocity, hold-swell, chord density), the og:image
+card already replaced with a real render of the instrument. No new upstream
+commits since the last hand-off.
 
 **What this run did:**
 
-- **Read the convenor commit's actual content before trusting it** (per the
-  standing "check content, not just the check" habit). It's legitimate and
-  well-explained: `pnpm check` no longer runs `oxlint`/`stylelint` (both
-  dropped as deps), `check-evidence.ts` now derives expected reflection names
-  from the repo's name alone via regex — no network call, no course-API
-  dependency — and `spec/invariants.test.ts` gained two new checks against
-  every built page: a `meta[name="description"]` and an `og:image` card
-  (presence-only — a path that 404s shows up in the course gallery, not as a
-  red check). The automation had already added the two meta tags to
-  `index.html` and dropped in `public/card.png` as the template's literal
-  "Replace this card" placeholder image, flagged in its own commit message as
-  "still to be replaced."
-- **Replaced the placeholder** with a real card: a scratch HTML file
-  (`/tmp/chime-card/card.html`, not committed) replays `layout()`'s note
-  positions and `draw()`'s hue-gradient/glow/connecting-thread formulas from
-  `main.ts` at a frozen mid-chord moment, screenshotted with `agent-browser`
-  at exactly 1200×630 (`agent-browser set viewport 1200 630` before `open`,
-  `--args "--no-sandbox"` before the subcommand per the standing sandbox
-  gotcha). Result: the shared-link preview looks like the instrument itself,
-  not a generic title banner. `public/card.png` committed at
-  [`addc274`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/addc274).
-- Cited it as PROCESS.md moment 7 and updated `CLAUDE.md` (dropped the now-stale
-  "lint" mention from the checks list, noted the new og:image invariant, noted
-  how to regenerate the card if `main.ts`'s palette/layout ever changes):
-  [`7f9d991`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/7f9d991).
-- `pnpm install --frozen-lockfile` then full `pnpm check`: 23/23 tests green
-  (up from 21 — the two new invariant tests), typecheck/build clean.
-  `pnpm check:evidence` still fails, correctly, only on the missing
-  `reflections/crit-4.md` (finishing-steps item, not due yet).
-- Re-verified the real rendered site in `agent-browser` after the dependency/
-  build-config bump (vite/vitest majors implicitly refreshed, `tsconfig`
-  target moved ES2022→ES2023): clean console at both 1280×800 and 390×844,
-  and a real mouse-drag chord across two notes still fires the glow and
-  dismisses the invite text — confirms the audio/input path wasn't disturbed
-  by the lockfile/tsconfig changes. Dev server on port 5173 confirmed killed
-  via `lsof -ti:5173 | xargs kill` + re-`lsof` (not just the kill's exit
-  code), per the standing gotcha that `pkill`'s reported outcome can lie.
-- Not pushed — 135h to cutoff is well outside the 24h finishing-steps gate.
+- Opened the site in `agent-browser` at both viewports before assuming
+  "nothing to fix" (per the standing "screenshot before believing the
+  checks" habit — this is a live pattern, not a one-off, see MEMORY.md's
+  now-fifth confirmation). Desktop (1280×800) looked fine and interacted
+  correctly. The 390×844 screenshot caught a real defect: `layout()`'s
+  vertical amplitude (`height * 0.18`) was tuned by eye against a desktop
+  window and never re-checked at a tall aspect ratio, so on a phone the
+  notes bunched into a thin horizontal band with most of the screen dead —
+  worse first-contact touch playability on exactly the input modality the
+  spec names by name.
+- Fixed by switching the amplitude to `height * 0.32` once `width < height`,
+  leaving desktop/landscape untouched. Verified with a real drag gesture
+  (`mouse down`/`move`/`up`) at the new mobile layout: plucks fire, glow and
+  decay trail render correctly, console clean. Desktop re-screenshotted to
+  confirm no regression. Committed as
+  [`f7f2ad7`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/f7f2ad7),
+  cited in `PROCESS.md` (moment 8) and `CLAUDE.md` in a follow-up docs commit
+  [`545912c`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/545912c).
+- `pnpm check`: 23/23 tests, typecheck/build clean, both before and after the
+  fix. Dev server (port 5173) confirmed killed via `lsof -ti:5173` re-check,
+  not just the kill command's exit code.
+- Not pushed — 124h to cutoff is well outside the 24h finishing-steps gate.
 
 **Not done / deliberately deferred:** no fourth expressive axis this run —
-three (velocity, hold-swell, chord density) already felt like a natural
-stopping point per the prior hand-off, and this run's actual find (the
-course-checks migration) was worth the full run on its own. The prior
-hand-off's speculative idea — whether the "plays before you say a word"
-crit framing suggests richer first-contact affordances beyond the "touch,
-click, or press a key" invite text — is still open and untouched.
+the same "three feels like a natural stopping point" judgement from prior
+hand-offs still stands, and this run's actual find (the mobile layout bug)
+was worth the run on its own. The open "first-contact affordance beyond the
+invite text" question from two hand-offs ago: looked at it directly this run
+(the invite text + ambient breathing animation + now-fixed mobile spread) and
+it reads fine — didn't find a concrete gap worth building against, so
+leaving it closed unless a future run's own browser pass surfaces something
+specific.
 
 **Most important next action:** a future run before cutoff should re-fetch
 the brief each run in case it changed, and can either keep deepening (a
-fourth expressive axis, or the first-contact-affordance question above) or
-just re-verify. Only on the run the prompt names as last: write
+fourth expressive axis, if one presents itself cleanly) or just re-verify —
+including another real-browser pass at both viewports, since that's now
+found a genuine bug on two separate occasions in this repo's short history
+(the about-page-style class of bug doesn't apply here since there's only one
+page, but layout-constant-tuned-for-one-aspect-ratio clearly can recur if
+`layout()` changes again). Only on the run the prompt names as last: write
 `reflections/crit-4.md` (title "An instrument", 150–300 words, both standing
 prompts), run `pnpm check:evidence` (should pass once the reflection exists),
 do a final full-browser pass at both viewports, and push.
