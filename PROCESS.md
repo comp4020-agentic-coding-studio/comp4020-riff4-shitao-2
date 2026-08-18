@@ -103,6 +103,20 @@ consonance is structural, not policed.
    shared link previews the actual instrument rather than a stand-in for it.
    ([`addc274`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/addc274))
 
+8. **A layout constant that only made sense on desktop.** `layout()` scattered
+   notes across a vertical band sized as `height * 0.18`, which reads fine on
+   a wide desktop window but, screenshotted at a real phone viewport
+   (390×844), left the touch targets bunched into a thin horizontal strip
+   with most of the screen dead space above and below — worse first-contact
+   playability on exactly the input (touch) the spec calls out by name. The
+   fix scales the amplitude by height instead of width once the viewport is
+   taller than it is wide, so a portrait phone spreads notes across the
+   space a thumb can actually reach while desktop is untouched. Caught by
+   screenshotting both viewports rather than trusting the formula by
+   inspection, per the standing habit that no automated check renders at a
+   real viewport.
+   ([`f7f2ad7`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/f7f2ad7))
+
 ## Before you ship
 
 `pnpm check:evidence` verifies your citations resolve to real commits, that

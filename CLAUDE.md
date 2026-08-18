@@ -93,6 +93,14 @@ Events already cover touch.
   are), check whether it can instead be read off shared *state*
   (`activeVoices`, its size, how long it's been non-empty) rather than off a
   per-input *event* — state derived from the shared map is unified for free.
+- `layout()`'s vertical spread scales by `height` only once the viewport is
+  taller than it is wide (`width < height`), not unconditionally by `width`
+  — a width-scaled amplitude reads fine on desktop but bunches touch targets
+  into a thin horizontal band on a portrait phone, screenshotted at
+  390×844. Any future layout tweak that touches note positioning should
+  check both a wide desktop viewport and a tall phone one, since the two
+  aspect ratios want genuinely different amplitudes, not just a scaled copy
+  of the same formula.
 - `public/card.png` (the `og:image` link-preview card) is generated, not
   hand-drawn: a scratch HTML file replaying `layout()`'s note positions and
   `draw()`'s hue/glow/thread formulas at a frozen mid-chord moment, screenshot
