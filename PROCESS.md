@@ -92,6 +92,17 @@ consonance is structural, not policed.
    throughout; releasing all keys clears the thread.
    ([`9ea8504`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/9ea8504))
 
+7. **The link card as another rendering of the instrument, not a banner.**
+   A course-checks update added an `og:image` invariant and shipped
+   `public/card.png` as the template's own "replace this card" placeholder —
+   a presence-only check, so it would have passed green forever without
+   anyone looking. Rather than dropping in a generic title card, the
+   replacement runs the same layout math and hue-gradient glow as `draw()`
+   in `main.ts` against a frozen mid-chord moment (a handful of notes at
+   different pulse/swell ages, the connecting threads between them) so a
+   shared link previews the actual instrument rather than a stand-in for it.
+   ([`addc274`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/addc274))
+
 ## Before you ship
 
 `pnpm check:evidence` verifies your citations resolve to real commits, that

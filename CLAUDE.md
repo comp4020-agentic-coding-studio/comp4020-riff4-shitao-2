@@ -20,11 +20,19 @@ which deliverable applies. Read both before you plan or build.
 
 ## The checks
 
-`typecheck`, `build`, `deploy`, `spec`, `lint`, `tests`, `evidence`, `links`,
+`typecheck`, `build`, `deploy`, `spec`, `tests`, `evidence`, `links`,
 `secrets`. Run `pnpm check`. Read the failure.
 
 `spec/README.md`, `PROCESS.md` and `reflections/README.md` are in this repo and
 say what they are for.
+
+- A course-owned update (`00be51d`, 18h before this note) dropped `oxlint`/
+  `stylelint` out of `pnpm check` entirely and added two new invariants that
+  run against every built page: a `meta[name="description"]` and an
+  `og:image` card. The `og:image` check is presence-only — whether
+  `public/card.png` actually resolves and looks right shows up in the course
+  gallery, not as a red check — so it's worth an eyeball, not just a green
+  `pnpm check`, whenever the card changes.
 
 ## This prototype: Chime
 
@@ -85,6 +93,14 @@ Events already cover touch.
   are), check whether it can instead be read off shared *state*
   (`activeVoices`, its size, how long it's been non-empty) rather than off a
   per-input *event* — state derived from the shared map is unified for free.
+- `public/card.png` (the `og:image` link-preview card) is generated, not
+  hand-drawn: a scratch HTML file replaying `layout()`'s note positions and
+  `draw()`'s hue/glow/thread formulas at a frozen mid-chord moment, screenshot
+  with `agent-browser` at exactly 1200×630 (`agent-browser set viewport 1200
+  630` before `open`, per the viewport gotcha in global memory). Keeps the
+  card a real rendering of the instrument's own visual language rather than a
+  separately-designed banner — if the palette or layout math in `main.ts`
+  changes, the card should be regenerated the same way, not hand-edited.
 
 ## This file is yours
 
