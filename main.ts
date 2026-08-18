@@ -82,6 +82,18 @@ function runInstrument(
     return 0.35 + fastness * 0.65;
   }
 
+  // A third expressive axis: how many voices are ringing *together*, read
+  // straight from the shared `activeVoices` map rather than any per-input
+  // hardware signal — so it means the same thing whether the simultaneous
+  // notes came from two fingers, a mouse chord dragged fast enough to leave
+  // the previous note still decaying, or two hands on the keyboard. Chords
+  // don't just get louder as they thicken, they widen: the shimmer voice's
+  // presence and detune spread both scale with it, and the same number
+  // drives the visual thread drawn between ringing notes in draw().
+  function chordDensity(activeCount: number): number {
+    return Math.min(Math.max(activeCount - 1, 0) / 5, 1);
+  }
+
   function layout() {
     const { width, height } = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -143,7 +155,7 @@ function runInstrument(
     return buffer;
   }
 
-  function pluck(note: Note, brightness: number, velocity: number): Voice {
+  function pluck(note: Note, brightness: number, velocity: number, density: number): Voice {
     const { ctx, master, reverbSend } = ensureAudio();
     if (ctx.state === "suspended") void ctx.resume();
 
@@ -153,10 +165,16 @@ function runInstrument(
     tone.type = "triangle";
     tone.frequency.value = note.freq;
 
+    // The shimmer voice thickens and spreads as more notes ring at once: a
+    // lone note stays close to its fundamental, a dense chord glistens
+    // wider — the same `density` reading that draws the connecting thread
+    // between notes below.
     const shimmer = ctx.createOscillator();
     shimmer.type = "sine";
     shimmer.frequency.value = note.freq;
-    shimmer.detune.value = 7;
+    shimmer.detune.value = 7 + density * 20;
+    const shimmerGain = ctx.createGain();
+    shimmerGain.gain.value = 0.3 + density * 0.5;
 
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
@@ -180,7 +198,8 @@ function runInstrument(
     gain.gain.exponentialRampToValueAtTime(peak * 0.34, now + decayTo);
 
     tone.connect(filter);
-    shimmer.connect(filter);
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(filter);
     filter.connect(gain);
     gain.connect(master);
     gain.connect(reverbSend);
@@ -245,7 +264,8 @@ function runInstrument(
 
     const brightness = 1 - Math.min(Math.max(y / rect.height, 0), 1);
     const velocity = strikeVelocity(performance.now());
-    const voice = pluck(notes[index], brightness, velocity);
+    const density = chordDensity(activeVoices.size + (existing ? 0 : 1));
+    const voice = pluck(notes[index], brightness, velocity, density);
     activeVoices.set(id, { voice, noteIndex: index });
     dismissInvite();
   }
@@ -290,7 +310,8 @@ function runInstrument(
     const id = `key:${e.key.toLowerCase()}`;
     if (activeVoices.has(id)) return;
     const velocity = strikeVelocity(performance.now());
-    const voice = pluck(notes[index], 0.6, velocity);
+    const density = chordDensity(activeVoices.size + 1);
+    const voice = pluck(notes[index], 0.6, velocity, density);
     activeVoices.set(id, { voice, noteIndex: index });
     dismissInvite();
   });
@@ -307,6 +328,25 @@ function runInstrument(
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx2d.fillStyle = "#0b0b12";
     ctx2d.fillRect(0, 0, width, height);
+
+    // Chords made visible: a thread between every currently-ringing note,
+    // using the same activeVoices.size that widens the audio chord's
+    // shimmer above — so a two-note chord looks different from a
+    // six-note one, on canvas as well as through the speakers.
+    if (activeVoices.size > 1) {
+      const density = chordDensity(activeVoices.size);
+      const ringing = [...activeVoices.values()].map((v) => notes[v.noteIndex]);
+      ctx2d.lineWidth = 1 + density * 2;
+      ctx2d.strokeStyle = `hsla(${220 + density * 140}, 75%, 72%, ${0.12 + density * 0.33})`;
+      for (let i = 0; i < ringing.length; i++) {
+        for (let j = i + 1; j < ringing.length; j++) {
+          ctx2d.beginPath();
+          ctx2d.moveTo(ringing[i].x, ringing[i].y);
+          ctx2d.lineTo(ringing[j].x, ringing[j].y);
+          ctx2d.stroke();
+        }
+      }
+    }
 
     const now = performance.now();
     for (const note of notes) {
