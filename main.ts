@@ -102,10 +102,17 @@ function runInstrument(
 
     const margin = width * 0.08;
     const usable = width - margin * 2;
+    // On a narrow/tall viewport (a phone in portrait, the touch case the spec
+    // names explicitly) a width-scaled amplitude leaves the notes bunched in
+    // a thin horizontal band with most of the screen empty and unreachable.
+    // Scale the vertical spread by height instead once the viewport is
+    // taller than it is wide, so touch targets spread across the space a
+    // thumb can actually reach.
+    const vAmplitude = width < height ? height * 0.32 : height * 0.18;
     notes.forEach((note, i) => {
       const t = notes.length === 1 ? 0 : i / (notes.length - 1);
       note.x = margin + usable * t;
-      note.y = height / 2 + Math.sin(i * 0.85) * (height * 0.18);
+      note.y = height / 2 + Math.sin(i * 0.85) * vAmplitude;
       note.hue = 200 + t * 160;
     });
   }
