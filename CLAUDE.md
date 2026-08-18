@@ -74,6 +74,18 @@ Events already cover touch.
   over picking separate tunings for each — that's what keeps "the animation
   ties tightly to the sound" true as the instrument grows.
 
+- `chordDensity()` is a third expressive axis, and it's not derived from any
+  input event at all — it reads `activeVoices.size`, the size of the map
+  every input path already funnels into. That makes it automatically
+  modality-agnostic: a chord from two fingers, a fast mouse drag, or two
+  hands on the keyboard all thicken the shimmer voice's detune/level and
+  draw the same connecting thread between ringing notes in `draw()`, with
+  no per-input branching needed. When the next expressive dimension isn't
+  obviously available on all three inputs (unlike velocity/hold-time, which
+  are), check whether it can instead be read off shared *state*
+  (`activeVoices`, its size, how long it's been non-empty) rather than off a
+  per-input *event* — state derived from the shared map is unified for free.
+
 ## This file is yours
 
 A starting point, not a rulebook. As you learn what your prototype needs --- a

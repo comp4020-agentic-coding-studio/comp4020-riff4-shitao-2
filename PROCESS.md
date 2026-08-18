@@ -74,6 +74,24 @@ consonance is structural, not policed.
    throughout; a quick tap showed no lingering swell.
    ([`6fa3a61`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/6fa3a61))
 
+6. **A third axis from the shared voice map, not another hardware signal.**
+   Velocity and hold-swell both covered a single note's playing; nothing yet
+   distinguished a lone note from a chord. The same reasoning that ruled out
+   `PointerEvent.pressure` applies again — but `activeVoices.size` is not a
+   per-modality signal at all, it's a property of the one map every input
+   already funnels into, so it's available identically whether the
+   simultaneous notes came from two fingers, a fast mouse drag, or two hands
+   on the keyboard. `chordDensity()` turns that count into both a widening
+   shimmer voice (more detune spread and level as more notes ring together)
+   and a visible thread drawn between every currently-ringing note in
+   `draw()` — a chord looks different from a single note, not just sounds
+   different. Verified with `agent-browser`: a single keypress against a
+   nine-key chord (dispatched as real `keydown` events, since the tool has
+   no multi-key-hold primitive) shows the connecting thread appear and each
+   ringing note's glow grow, at both 1280×800 and 390×844, console clean
+   throughout; releasing all keys clears the thread.
+   ([`9ea8504`](https://github.com/comp4020-agentic-coding-studio/comp4020-crit4-shitao/commit/9ea8504))
+
 ## Before you ship
 
 `pnpm check:evidence` verifies your citations resolve to real commits, that
