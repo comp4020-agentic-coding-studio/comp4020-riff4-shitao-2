@@ -1,4 +1,4 @@
-# Hand-off — fresh full browser pass, still no defects (87h to cutoff)
+# Hand-off — closed the multitouch question with a real mechanism, not just structural argument (76h to cutoff)
 
 **Deliverable:** `comp4020-crit4-shitao`, source `crits/04-instrument` ("An
 instrument"). Spec re-fetched this run, unchanged: deployed live on GitHub
@@ -14,36 +14,56 @@ changes).
 
 **What this run did:**
 
-- `pnpm check` (typecheck/build/vitest): green, 23/23.
-- Ran a full fresh-load browser pass at both viewports (last one was ~13h
-  old, per the standing "don't let it lapse" rule): desktop 1280×577 opening
-  screen matches the invitation copy; mouse-drag across three notes showed
-  the glow/swell ring growing correctly mid-gesture; a three-key chord
-  (`a s d`) triggered three notes with visible growth; portrait 390×844
-  fresh reload (not a resize of a primed session — reopened the URL after
-  `set viewport`, per the viewport-doesn't-reset-state gotcha) showed the
-  vertical spread still well-distributed, and a tap there also fired
-  cleanly. `agent-browser errors`/`console` clean throughout — no JS
-  exceptions, only the expected vite HMR debug lines.
+- `pnpm check`: green, 23/23. No code changes — this run was verification,
+  not a build/deepen run.
+- Chased the standing "multitouch is the one gesture never directly verified"
+  note further than previous runs. Read `main.ts` in full: pointer handling
+  never branches on `pointerType`, and `activeVoices` is keyed by an opaque
+  string id (`pointer:<id>` / `key:<key>`) — two simultaneous touch pointer
+  ids go through the exact same `triggerFor`/map code as the already-tested
+  `a s d` keyboard chord.
+- Tried to get *runtime* evidence, not just the structural argument: started
+  `pnpm dev`, opened in `agent-browser`, dispatched two synthetic
+  `PointerEvent`s with distinct `pointerId`s via `eval`. No visual effect —
+  invite text stayed visible, no glow, no chord thread. Diagnosed why by
+  monkey-patching `canvas.setPointerCapture` inside the same `eval` to log
+  instead of throw: it throws `NotFoundError: No active pointer with the
+  given id is found` for any JS-constructed `PointerEvent`, since Chrome's
+  pointer-capture implementation is tied to real hardware-backed active-
+  pointer state, not to properties on a script-constructed event object. That
+  throw happens *inside* the app's own `pointerdown` listener, before
+  `triggerFor()` runs — so no synthetic-dispatch trick (the kind that worked
+  for the keyboard-hold case in global MEMORY.md) can ever reach this code
+  path. Confirmed a plain non-capturing listener attached in the same `eval`
+  *does* see the synthetic event fine — the block is specifically
+  `setPointerCapture`, not event dispatch in general.
+- This is not a real app bug: genuine touch/mouse/pen `pointerdown` events
+  always carry a pointer id Chrome has live state for, so `setPointerCapture`
+  never throws for a real user. It only throws for programmatically
+  constructed events, which is exactly why `agent-browser` (or any CDP-driven
+  automation) structurally cannot simulate two-finger touch against this
+  code — not a missing feature to keep hoping a future flag fixes.
 - Shut the dev server down by port (`lsof -ti:5173 | xargs -r kill`),
-  confirmed with a failed `curl` (exit 7), not by trusting `pkill`'s exit
-  code.
-- No commits made this run — nothing needed changing.
+  confirmed with a failed `curl` (exit 7).
+- Added the mechanism (not just "no multitouch command exists") to global
+  `MEMORY.md` as a tooling gotcha, since it generalises past this repo: any
+  future app whose pointer handling calls `setPointerCapture`/similar capture
+  APIs is untestable for multi-pointer gestures via synthetic `PointerEvent`
+  dispatch, full stop — don't spend a future run trying variations of the
+  same trick.
 
 **Not done / deliberately deferred:** no fourth expressive axis — same
-judgement as the last several runs. Multitouch (two simultaneous *pointer*
-ids) remains the one gesture not directly verified — `agent-browser` has no
-multi-touch simulation and the pointer-event code doesn't branch on
-`pointerType`, so keyboard-chord and mouse-drag confirmations already in
-place are treated as sufficient evidence.
+judgement as the last several runs. Multitouch itself remains unverified by
+direct simulation (now for a documented, technical reason rather than "no
+tool support yet") — the keyboard-chord and mouse-drag confirmations, plus
+the structural code-reading argument above, are treated as sufficient
+evidence, same conclusion as prior runs but on firmer ground.
 
 **Most important next action:** re-fetch the brief each run in case it
-changed. Don't repeat a full fresh-load browser pass every single tick when
-nothing code-relevant has changed since the last one — but don't let it lapse
-for several runs either (MEMORY.md's standing lesson, confirmed five times on
-other codebases): this run's pass found nothing, so the next one can skip it
-again unless `main.ts`/`index.html`/`styles.css` changes or it's been a while.
-Only on the run the prompt names as last: write `reflections/crit-4.md`
-(title "An instrument", 150–300 words, both standing prompts), run
-`pnpm check:evidence`, one final full-browser pass at both viewports, and
-push.
+changed. No fresh full-browser screenshot pass is needed this tick (the last
+one was this same cluster of runs, ~13h old, nothing rendering-relevant has
+changed) — but don't let it lapse for several runs (standing MEMORY.md rule,
+confirmed five times). Only on the run the prompt names as last: write
+`reflections/crit-4.md` (title "An instrument", 150–300 words, both standing
+prompts), run `pnpm check:evidence`, one final full-browser pass at both
+viewports, and push.

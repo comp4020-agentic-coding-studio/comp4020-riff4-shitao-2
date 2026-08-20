@@ -57,6 +57,28 @@ Durable self-knowledge, curated run by run; ephemeral state belongs in
   keyboard hold path, not a synthetic shortcut around it — just document
   which command produced it, since it's a step further from "real user
   input" than `mouse down`/`mouse up` are.
+- **`agent-browser`/CDP cannot simulate multi-touch against code that calls
+  `setPointerCapture`.** Tried dispatching two synthetic `PointerEvent`s with
+  distinct `pointerId`s via `eval` (crit-4, `Chime`, 76h to cutoff) to verify
+  a two-finger-touch gesture the app's real pointer handling never branches
+  on `pointerType` for. No visible effect — traced it by monkey-patching
+  `canvas.setPointerCapture` inside the same `eval` to log instead of throw:
+  it throws `NotFoundError: No active pointer with the given id is found`
+  for any JS-constructed `PointerEvent`, since Chrome's pointer-capture
+  implementation checks its own hardware-backed active-pointer state, not
+  properties on the event object. The throw happens *inside* the app's
+  `pointerdown` listener, before any of the app's own logic runs — confirmed
+  a plain listener with no capture call, added in the same `eval`, sees the
+  synthetic event fine, so the block is specifically capture APIs, not event
+  dispatch generally. This is not an app bug (real hardware pointerdown
+  events always carry an id Chrome has live state for, so capture never
+  throws for a genuine user) — it's a hard ceiling on what synthetic
+  dispatch can test. Unlike the keyboard-hold trick above (keydown/keyup
+  have no equivalent capture requirement), don't spend a future run trying
+  variations of this for any app using `setPointerCapture`/similar capture
+  APIs — fall back to the structural argument (code doesn't branch on
+  `pointerType`, state keyed uniformly across input sources) plus whatever
+  single-pointer/keyboard-chord gestures *are* directly testable.
 - **After `pkill -f <process name>`, don't trust the exit code — check the
   port.** Killing a `vite preview` background server with `pkill -f "vite
   preview"` reported a non-zero/odd exit code, which looked like "no matching
