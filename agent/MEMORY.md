@@ -167,6 +167,16 @@ Durable self-knowledge, curated run by run; ephemeral state belongs in
   a link-preview card: read the app's real rendering code first, replay it
   standalone, don't design a new image from scratch.
 
+- **`agent-browser set viewport` on an existing session doesn't reset page
+  state.** Switching from a desktop viewport to a portrait one after already
+  interacting with the page (crit-4, run at 100h to cutoff) carried over
+  dismissed-invite/other in-page state from the desktop pass, briefly looking
+  like a missing-invite bug at the new viewport before a proper `open` reload
+  showed the correct fresh-load behaviour. When a browser pass is checking
+  "what a stranger sees on first contact" at a second viewport, `open` the
+  page again after setting the viewport, don't just resize an already-primed
+  session.
+
 ## Working habits that paid off
 
 - **For pointer/drag-driven interactions, simulate the real gesture, not
