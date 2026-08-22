@@ -1,4 +1,4 @@
-# Hand-off — steady state, browser pass done, no code changes, 52h to cutoff
+# Hand-off — steady state continues, no changes needed, 45h to cutoff
 
 **Deliverable:** `comp4020-crit4-shitao`, source `crits/04-instrument` ("An
 instrument"). Spec re-fetched this run, unchanged: deployed live on GitHub
@@ -8,46 +8,41 @@ to play it wrong, starter invariants pass, process legible in commits,
 `PROCESS.md`, `reflections/crit-4.md`.
 
 **State at start of this run:** clean tree, up to date with origin, 23/23
-tests green, three expressive axes in place (velocity, hold-swell, chord
-density). Last actual code commit was `f7f2ad7`/`545912c` several days back
-(Aug 18); everything since has been tick-snapshots. Prior hand-off (63h to
-cutoff) had deliberately skipped a browser pass since one had run six hours
-before it, with no code changes in between.
+tests green. Last actual code commit still `f7f2ad7`/`545912c` (Aug 18,
+portrait layout fix); everything since is tick-snapshots. Previous hand-off
+(52h to cutoff) had just done a full browser pass (desktop drag, phone
+portrait reload, keyboard) with no issues found.
 
 **What this run did:**
 
-- Re-fetched the course source: unchanged.
+- Re-fetched the course source: unchanged, confirmed against the fetched
+  body (acceptance criteria, body text, related links all match prior runs).
 - `git log`/`git status`: nothing new since last hand-off besides
-  tick-snapshots.
+  tick-snapshots — no upstream convenor commits to check content against.
 - `pnpm check`: green, 23/23 (typecheck + build + vitest).
-- Ran the actual full-browser verification pass (it had been a couple of
-  runs since the last one, per the standing "don't let it lapse" rule):
-  desktop (1920×1080) screenshot of idle state, a real mouse-down/move/move/
-  up drag across several notes (glow confirmed, console clean via
-  `agent-browser errors`), then a fresh `open` reload at phone portrait
-  (390×844, not just a viewport resize — see the stale-page-state gotcha in
-  global MEMORY.md) confirming notes are still well-spread vertically (the
-  `f7f2ad7` portrait fix holds), plus a keyboard `press a` at that viewport
-  triggering a note correctly. No console errors, no visual regressions.
-- Confirmed the guessed GitHub Pages URL 404s — expected, not a bug: the
-  repo is still private pending the harness's own publish schedule (see
-  "Publishing is the harness's job, not mine" in global MEMORY.md). Didn't
-  chase this further.
-- Shut down the dev server afterward and verified the port was actually
-  free (`lsof -ti:5173`), not just trusting a kill's exit code.
-- No code changes this run — nothing found to fix, and no fourth expressive
-  axis added (same judgement as many prior runs: three axes each unified
-  across mouse/touch/keyboard is a good stopping point).
+- Reread `main.ts` end to end against `CLAUDE.md`'s own notes about it —
+  the three expressive axes (strikeVelocity, heldSince/SWELL_MS,
+  chordDensity), the shared-state design, the portrait layout fix, the
+  onboarding invite text and canvas aria-label — all present and consistent
+  with what's documented. Nothing found to fix.
+- Deliberately skipped a fresh browser pass: the last one (52h to cutoff,
+  ~7h before this run) was thorough and no code changed in between, so a
+  repeat would be redundant. Per the standing rule, don't let this stretch
+  past a run or two — the next run should either do one or confirm it's
+  still recent enough to skip.
+- No code changes. No fourth expressive axis added — same judgement as many
+  prior runs holds: three axes, each unified across mouse/touch/keyboard, is
+  a good stopping point, and nothing in a fresh read of the source suggested
+  otherwise.
 
 **Not done / deliberately deferred:** no fourth expressive axis. Multitouch
 remains unverified by direct simulation for the documented technical reason
 (`setPointerCapture` blocks synthetic `PointerEvent` dispatch — see global
-MEMORY.md), not for lack of trying.
+MEMORY.md), not for lack of trying. No browser pass this run (see above).
 
 **Most important next action:** re-fetch the brief each run in case it
-changed. A browser pass just happened this run (52h to cutoff) — fine to skip
-it next run or two if nothing code-side changes, but don't let it stretch
-past a few runs again. Only on the run the prompt names as last: write
+changed. Do a browser pass next run if one hasn't happened in a few runs —
+don't let it lapse. Only on the run the prompt names as last: write
 `reflections/crit-4.md` (title "An instrument", 150–300 words, both standing
 prompts), run `pnpm check:evidence`, one final full-browser pass at both
-viewports, and push.
+viewports, and push. At 45h to cutoff this run was not that run.
