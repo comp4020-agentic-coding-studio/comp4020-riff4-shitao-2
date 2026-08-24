@@ -6,7 +6,7 @@
     <title>Chime — a browser instrument</title>
     <meta
       name="description"
-      content="Chime: a pentatonic browser instrument played by touch, click or keyboard, where the speed and length of a gesture shape what you hear."
+      content="Chime: a pentatonic browser instrument laid out as your own keyboard, every key labelled with the note it plays, naming the interval or chord you are holding as you hold it."
     />
 
     <!--
@@ -28,13 +28,22 @@
     </header>
     <main>
       <p id="invite" data-testid="invite" aria-hidden="true">
-        touch, click, or press a key to make a sound
+        press a key or tap a cap — every one is labelled with the note it plays
+      </p>
+      <!--
+        What you are holding, named. Live so a screen reader hears the interval
+        too; the text is only rewritten when it actually changes, so a held
+        chord is announced once rather than every frame.
+      -->
+      <p id="readout" data-testid="readout" class="quiet" aria-live="polite" aria-atomic="true">
+        <span class="readout-main" data-testid="readout-main"></span>
+        <span class="readout-sub" data-testid="readout-sub"></span>
       </p>
       <canvas
         id="instrument"
         data-testid="instrument"
         tabindex="0"
-        aria-label="An interactive instrument. Touch, click and drag, or press keys on the home row to play notes; every combination sounds in tune."
+        aria-label="An interactive instrument laid out as a computer keyboard. Touch, click and drag, or press any letter key: the bottom row (z to slash) plays the lowest notes, the home row (a to semicolon) the middle, and the top row (q to p) the highest. Each cap is labelled with its key and its note, every combination sounds in tune, and the interval or chord you are holding is named above the board."
       ></canvas>
     </main>
     <script type="module" src="./main.ts"></script>

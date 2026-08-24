@@ -67,14 +67,15 @@ say what they are for.
 
 ## This prototype: Chime
 
-A pentatonic instrument in `main.ts`: `notes[]` is the fixed scale (three
-octaves of a major-pentatonic run plus one top note), laid out across the
-canvas in `layout()`. Pointer input (`pointerdown`/`pointermove`/`pointerup`/
-`pointercancel`) and keyboard input (the home row `a s d f g h j k l ;`) both
-funnel into the same `activeVoices` map keyed by an input id
-(`pointer:<id>`/`key:<key>`), so mouse, touch and keyboard chords all share one
-voice-management path — don't add a third, separate touch handler; Pointer
-Events already cover touch.
+A pentatonic instrument in `main.ts`: `notes[]` is the fixed scale (six
+octaves of a major-pentatonic run from C2, thirty notes), drawn in `layout()`
+as the player's own QWERTY board — three staggered rows of keycaps, each
+labelled with the key that plays it and the note it sounds. Pointer input
+(`pointerdown`/`pointermove`/`pointerup`/`pointercancel`) and keyboard input
+(all three letter rows, `z`--`/`, `a`--`;`, `q`--`p`) both funnel into the same
+`activeVoices` map keyed by an input id (`pointer:<id>`/`key:<key>`), so mouse,
+touch and keyboard chords all share one voice-management path — don't add a
+third, separate touch handler; Pointer Events already cover touch.
 
 - Every note belongs to the pentatonic scale on purpose: there is no way to
   combine inputs into a wrong-sounding chord, so "no fail state" is structural,
@@ -140,6 +141,36 @@ Events already cover touch.
   card a real rendering of the instrument's own visual language rather than a
   separately-designed banner — if the palette or layout math in `main.ts`
   changes, the card should be regenerated the same way, not hand-edited.
+
+- The keyboard maps one key per note (`KEY_ORDER` indexes `notes` directly),
+  not ten home-row keys scaled across the scale. The old
+  `Math.round(pos * step)` spread left six of the sixteen notes (indices 1, 4,
+  6, 9, 11, 14 — D3, A3, D4, A4, D5, A5) pointer-only, and the spec's
+  `/keydown/` string match stayed green through it.
+  `spec/keyboard-coverage.test.ts` is the behavioural guard: it runs the *built* bundle in jsdom
+  against a fake `AudioContext`, presses every key on the board, and compares
+  the oscillator frequencies that actually started against the full scale. If
+  `notes[]` grows past `KEY_ORDER`'s thirty keys (three rows of ten), that test goes red — extend
+  `KEY_ORDER` rather than reintroducing a scaling formula. The same rule as the
+  expressive axes: a shared path (one key per note) beats a per-modality
+  approximation.
+
+- The board is the layout: `KEY_ROWS` is the source of truth for both which
+  keys sound and where the caps are drawn, and `STAGGER` offsets each row by a
+  fraction of a key-width so it reads as a real keyboard rather than a grid.
+  `layout()` bottom-anchors the board (`height - boardH - …`) instead of
+  centring it on a fraction of the height --- centring left a phone with a
+  postage-stamp board floating in dead space. `KEY_ORDER` runs bottom row
+  first, so the lowest notes sit under the hand's resting row.
+- Six octaves put the top note at A7 (~3520 Hz), above the old fixed 400 Hz
+  lowpass floor, which silenced the whole `q` to `p` row. The floor now tracks
+  the note (`Math.max(400, note.freq * 1.6)`); anything at or below ~250 Hz
+  behaves exactly as it did before.
+- The interval/chord readout is DOM, not canvas: `#readout` is `aria-live`, so
+  the naming is announced as well as displayed, and `relationship()` handles
+  the three cases separately --- one note, one interval, and a pitch-class
+  chord match. Two-pitch-class stacks (D3+A3+D4) are measured from the *bass*;
+  measuring the closest differing pair called that a perfect 4th.
 
 ## This file is yours
 
